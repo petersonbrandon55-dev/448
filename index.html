@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecureBoard &mdash; Encrypted Messaging</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────── -->
+<header id="app-header">
+  <div class="brand">
+    <div class="brand-icon">
+      <!-- Simple lock icon (inline SVG, no external deps) -->
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+           stroke="#fff" stroke-width="2.5" stroke-linecap="round">
+        <rect x="3" y="11" width="18" height="11" rx="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">SecureBoard</div>
+      <div class="brand-tagline">AES-256-GCM &middot; RSA-OAEP-2048 &middot; End-to-end encrypted</div>
+    </div>
+  </div>
+
+  <div id="header-user-chip" class="user-chip hidden">
+    Logged in as <strong class="logged-in-name"></strong>
+    <button id="logout-btn" class="btn btn-ghost btn-sm">Logout</button>
+  </div>
+</header>
+
+<!-- ── Auth view ───────────────────────────────────────────── -->
+<div id="auth-view">
+  <div class="auth-card">
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="login">Login</button>
+      <button class="tab-btn"        data-tab="register">Register</button>
+    </div>
+
+    <!-- Login tab -->
+    <div id="tab-login" class="tab-panel">
+      <h2>Welcome back</h2>
+      <p class="hint">
+        Enter your username. Your private key is retrieved from this browser&rsquo;s
+        localStorage &mdash; it never leaves your device.
+      </p>
+
+      <div class="field">
+        <label for="login-username">Username</label>
+        <input id="login-username" type="text" placeholder="your_username" autocomplete="username">
+      </div>
+
+      <button id="login-btn" class="btn btn-primary btn-full">Login</button>
+      <div id="login-error" class="alert alert-error hidden"></div>
+    </div>
+
+    <!-- Register tab -->
+    <div id="tab-register" class="tab-panel hidden">
+      <h2>Create account</h2>
+      <p class="hint">
+        Registering generates an <strong>RSA-2048 key pair</strong> in your browser.
+        The public key is uploaded to the server; the private key is saved only in
+        <em>this browser&rsquo;s localStorage</em> and is never transmitted.
+      </p>
+
+      <div class="field">
+        <label for="register-username">Username</label>
+        <input id="register-username" type="text" placeholder="choose_a_username" autocomplete="username">
+      </div>
+
+      <button id="register-btn" class="btn btn-primary btn-full">Generate Keys &amp; Register</button>
+      <div id="register-ok"    class="alert alert-info    hidden"></div>
+      <div id="register-error" class="alert alert-error   hidden"></div>
+
+      <div class="schema-box">
+        <strong>What happens:</strong><br>
+        1. Browser generates RSA-2048 key pair (Web Crypto API)<br>
+        2. Public key (SPKI) &rarr; stored in MySQL on the server<br>
+        3. Private key (JWK) &rarr; saved to <code>localStorage</code> here only<br>
+        4. Private key is <strong>never sent</strong> over the network
+      </div>
+    </div>
+
+  </div>
+</div><!-- #auth-view -->
+
+<!-- ── Board view ─────────────────────────────────────────── -->
+<div id="board-view" class="hidden">
+  <div class="board-grid">
+
+    <!-- Sidebar: registered users -->
+    <aside class="sidebar">
+      <span class="label">Registered users</span>
+      <div id="sidebar-users">
+        <div class="center-msg"><span class="spinner"></span></div>
+      </div>
+    </aside>
+
+    <!-- Main column -->
+    <div class="main-col">
+
+      <!-- Compose panel -->
+      <div class="compose-panel">
+        <span class="label">Post a message</span>
+
+        <div class="field">
+          <label for="message-input">Message</label>
+          <textarea id="message-input"
+                    placeholder="Type your message here. It will be AES-256-GCM encrypted before leaving the browser."
+                    rows="4"></textarea>
+        </div>
+
+        <div class="field">
+          <label>Recipients
+            <span style="font-weight:400;font-size:0.75rem;color:var(--txt-lo);margin-left:4px">
+              (you are always included)
+            </span>
+          </label>
+          <div id="recipients-wrap" class="recipients-wrap">
+            <!-- Populated by app.js after fetching /api/users.php -->
+          </div>
+        </div>
+
+        <div class="compose-actions">
+          <button id="post-btn" class="btn btn-primary">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            Encrypt &amp; Post
+          </button>
+          <span style="font-size:0.75rem;color:var(--txt-lo)">
+            AES-256-GCM &middot; RSA-OAEP per recipient
+          </span>
+        </div>
+
+        <div id="post-status" class="alert hidden"></div>
+      </div>
+
+      <!-- Message feed -->
+      <div class="feed-panel">
+        <div class="feed-header">
+          <span class="label">Message board</span>
+          <button id="refresh-btn" class="btn btn-ghost btn-sm">Refresh</button>
+        </div>
+        <div id="messages-list">
+          <div class="center-msg"><span class="spinner"></span></div>
+        </div>
+      </div>
+
+    </div><!-- .main-col -->
+  </div><!-- .board-grid -->
+</div><!-- #board-view -->
+
+<script src="js/crypto.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
